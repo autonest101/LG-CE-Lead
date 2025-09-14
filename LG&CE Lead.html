@@ -1,0 +1,153 @@
+    <!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quick Financial Roadmap</title>
+<style>
+  body{font-family:Arial,system-ui; margin:0; padding:20px; background:#f7f9fb; color:#111}
+  .card{max-width:720px;margin:18px auto;padding:18px;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(10,20,30,0.06)}
+  input,select,button{display:block;width:100%;padding:12px;margin:8px 0;border-radius:6px;border:1px solid #ddd;font-size:16px}
+  .small{font-size:13px;color:#666;margin-top:-4px}
+  .inline-row{display:flex;gap:8px}
+  .inline-row input{flex:1}
+  .checkboxes label{display:inline-block;margin-right:8px}
+  .btn{background:#0b6efd;color:#fff;border:none;cursor:pointer}
+  #thankyou{display:none;padding:12px;text-align:center}
+</style>
+</head>
+<body>
+  <div class="card" id="formCard">
+    <h2>Get a free financial roadmap</h2>
+    <p class="small">Quick — 30 seconds. No hard sell. We’ll use this to tailor your first call.</p>
+
+    <!-- Form posts to Apps Script web app -->
+    <form id="leadForm" method="post" action="https://script.google.com/macros/s/AKfycbwyXRmCQOtTBpZKWHSfPFoS2cvLqQyo4V-pCBSQkqUUgniuGCEwmesnloTzx5QM025eDQ/exec" target="hidden_iframe" autocomplete="on">
+      <input name="fullName" id="fullName" type="text" placeholder="Full name" required />
+      <input name="email" id="email" type="email" placeholder="Email address" required />
+      <input name="phone" id="phone" type="tel" placeholder="Phone (optional)" />
+
+      <select name="contactMethod" id="contactMethod" required>
+        <option value="Email">Preferred contact: Email</option>
+        <option value="Phone">Phone</option>
+        <option value="WhatsApp">WhatsApp</option>
+      </select>
+
+      <div class="small">What interests you most?</div>
+      <div class="checkboxes">
+        <label><input type="checkbox" name="interest_chk" value="Life Insurance"> Life Insurance</label>
+        <label><input type="checkbox" name="interest_chk" value="Retirement Planning"> Retirement</label>
+        <label><input type="checkbox" name="interest_chk" value="Investments"> Investments</label>
+      </div>
+      <!-- hidden combined interest field -->
+      <input type="hidden" name="interest" id="interest" />
+
+      <!-- Enrichment selects (non-blocking) -->
+      <select name="ageBracket" id="ageBracket">
+        <option value="">Age bracket (optional)</option>
+        <option>25-34</option><option>35-44</option><option>45-54</option><option>55+</option>
+      </select>
+
+      <select name="incomeBracket" id="incomeBracket">
+        <option value="">Income bracket (optional)</option>
+        <option>&lt; $50k</option><option>$50k-$100k</option><option>$100k-$200k</option><option>&gt; $200k</option>
+      </select>
+
+      <select name="occupation" id="occupation">
+        <option value="">Occupation</option>
+        <option>Salaried</option><option>Self-Employed</option><option>Business Owner</option>
+      </select>
+
+      <select name="goal" id="goal">
+        <option value="">Your main goal</option>
+        <option>Wealth Creation</option><option>Retirement</option><option>Child Education</option><option>Protection</option>
+      </select>
+
+      <!-- UTM + landing hidden fields (filled by JS) -->
+      <input type="hidden" name="utm_source" id="utm_source" />
+      <input type="hidden" name="utm_medium" id="utm_medium" />
+      <input type="hidden" name="utm_campaign" id="utm_campaign" />
+      <input type="hidden" name="landing" id="landing" />
+
+      <!-- Honeypot (hidden to humans) -->
+      <div style="position:absolute; left:-5000px; top:auto;">
+        <label>Leave this empty<input name="hp" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <button class="btn" type="submit">Get my roadmap</button>
+
+      <p class="small">By submitting you agree to our <a href="/privacy" target="_blank">privacy policy</a>.</p>
+    </form>
+
+    <div id="thankyou">
+      <h3>Thanks — we received your request!</h3>
+      <p class="small">Pick a short 15-min slot to talk with an advisor.</p>
+
+      <!-- Calendly simple embed (replace link) -->
+      <div id="calendlyHolder">
+        <!-- For fast deployment use a simple link; you can replace with Calendly inline widget later -->
+        <a id="calendlyLink" href="CALENDLY_LINK" target="_blank" class="btn">Book a 15-min call</a>
+      </div>
+
+      <div style="margin-top:12px">
+        <p class="small">Share this with a friend — or scan QR for quick sign-up:</p>
+        <img id="qrImg" src="" alt="QR code" />
+      </div>
+    </div>
+  </div>
+
+  <!-- hidden iframe target for form submit -->
+  <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+
+<script>
+(function(){
+  // utility: parse query params
+  function getQueryParams() {
+    var qp = {};
+    location.search.substring(1).split("&").forEach(function(pair){
+      if(!pair) return;
+      var p = pair.split("=");
+      qp[decodeURIComponent(p[0])] = decodeURIComponent((p[1]||'').replace(/\+/g,' '));
+    });
+    return qp;
+  }
+
+  // fill utm hidden inputs
+  var qp = getQueryParams();
+  document.getElementById('utm_source').value = qp.utm_source || '';
+  document.getElementById('utm_medium').value = qp.utm_medium || '';
+  document.getElementById('utm_campaign').value = qp.utm_campaign || '';
+  document.getElementById('landing').value = location.href;
+
+  // combine interests before submit
+  var form = document.getElementById('leadForm');
+  form.addEventListener('submit', function(){
+    var checked = document.querySelectorAll('input[name="interest_chk"]:checked');
+    var arr = Array.prototype.map.call(checked, function(ch){ return ch.value; });
+    document.getElementById('interest').value = arr.join(', ');
+  });
+
+  // listen for postMessage from Apps Script
+  window.addEventListener('message', function(e){
+    if (e.data === 'success') {
+      showThankYou();
+    } else if (e.data === 'error') {
+      alert('Submission failed — please try again.');
+    } else if (e.data === 'spam') {
+      // do nothing
+    }
+  }, false);
+
+  function showThankYou() {
+    document.getElementById('formCard').querySelector('form').style.display = 'none';
+    document.getElementById('thankyou').style.display = 'block';
+
+    // Add QR to sign-up landing (replace with your final target)
+    var qrTarget = location.origin + '/?from=qr';
+    // simple free API for QR images
+    document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(qrTarget);
+  }
+})();
+</script>
+</body>
+</html>
